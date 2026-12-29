@@ -212,3 +212,8 @@ CREATE INDEX IF NOT EXISTS idx_toolgate_approvals_key_status
   ON toolgate_approvals(approval_key, status);
 CREATE INDEX IF NOT EXISTS idx_toolgate_approvals_status
   ON toolgate_approvals(status);
+-- Keeps single-use consumption checks against audit_events O(log n).
+CREATE INDEX IF NOT EXISTS idx_audit_tool_approval_used
+  ON audit_events(json_extract(payload_json, '$.approval_request_id'))
+  WHERE event_type = 'TOOL_CALL_ALLOWED'
+    AND json_extract(payload_json, '$.approval_request_id') IS NOT NULL;

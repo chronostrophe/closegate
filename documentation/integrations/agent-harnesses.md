@@ -439,24 +439,26 @@ Baseline (Part 1, full scan of `audit_events`) was measured with `python scripts
 | 100,000 | `ToolGate.decide()` | `approval_check` | 684.45 | 943.55 |
 | 100,000 | `POST /gate/tool-call` | `approval_check` | 712.61 | 796.59 |
 
-With the `toolgate_approvals` index (Part 2, same command on Windows 11, Python 3.12.14, 8 CPUs, in-process `TestClient` for HTTP):
+With the `toolgate_approvals` index and the partial expression index confirming single use
+against `audit_events` (same command on Windows 11, Python 3.12.14, 8 CPUs, in-process
+`TestClient` for HTTP):
 
 | Audit rows | Path | Case | p50 (ms) | p99 (ms) |
 |---:|---|---|---:|---:|
-| 1,000 | `ToolGate.decide()` | `allow` | 0.88 | 4.14 |
-| 1,000 | `POST /gate/tool-call` | `allow` | 30.20 | 84.69 |
-| 1,000 | `ToolGate.decide()` | `no_approval` | 0.82 | 12.21 |
-| 1,000 | `POST /gate/tool-call` | `no_approval` | 28.11 | 69.65 |
-| 1,000 | `ToolGate.decide()` | `expired_approval` | 1.72 | 17.84 |
-| 1,000 | `POST /gate/tool-call` | `expired_approval` | 41.19 | 185.05 |
-| 100,000 | `ToolGate.decide()` | `allow` | 0.59 | 1.37 |
-| 100,000 | `POST /gate/tool-call` | `allow` | 22.96 | 186.00 |
-| 100,000 | `ToolGate.decide()` | `no_approval` | 0.94 | 2.55 |
-| 100,000 | `POST /gate/tool-call` | `no_approval` | 14.03 | 210.19 |
-| 100,000 | `ToolGate.decide()` | `expired_approval` | 0.83 | 2.44 |
-| 100,000 | `POST /gate/tool-call` | `expired_approval` | 35.01 | 191.51 |
+| 1,000 | `ToolGate.decide()` | `allow` | 0.80 | 6.47 |
+| 1,000 | `POST /gate/tool-call` | `allow` | 30.64 | 97.43 |
+| 1,000 | `ToolGate.decide()` | `no_approval` | 0.88 | 14.04 |
+| 1,000 | `POST /gate/tool-call` | `no_approval` | 66.85 | 150.08 |
+| 1,000 | `ToolGate.decide()` | `expired_approval` | 3.16 | 47.33 |
+| 1,000 | `POST /gate/tool-call` | `expired_approval` | 67.50 | 264.07 |
+| 100,000 | `ToolGate.decide()` | `allow` | 0.60 | 7.39 |
+| 100,000 | `POST /gate/tool-call` | `allow` | 110.05 | 358.05 |
+| 100,000 | `ToolGate.decide()` | `no_approval` | 0.73 | 3.32 |
+| 100,000 | `POST /gate/tool-call` | `no_approval` | 89.81 | 596.48 |
+| 100,000 | `ToolGate.decide()` | `expired_approval` | 1.70 | 18.32 |
+| 100,000 | `POST /gate/tool-call` | `expired_approval` | 96.24 | 244.89 |
 
-At 100,000 audit rows, in-process `ToolGate.decide()` drops from `684.45 ms` p50 / `943.55 ms` p99 (full scan) to `0.94 ms` p50 / `2.55 ms` p99 (`no_approval`) and `0.83 ms` p50 / `2.44 ms` p99 (`expired_approval`).
+At 100,000 audit rows, in-process `ToolGate.decide()` drops from `684.45 ms` p50 / `943.55 ms` p99 (full scan) to `0.73 ms` p50 / `3.32 ms` p99 (`no_approval`) and `1.70 ms` p50 / `18.32 ms` p99 (`expired_approval`).
 
 ## Troubleshooting
 

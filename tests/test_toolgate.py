@@ -470,6 +470,31 @@ def test_tampered_index_fails_closed(gate, settings):
     assert "missing or invalid" in res.detail.lower() or "disagrees" in res.detail.lower()
 
 
+def test_resetting_consumed_index_row_fails_closed(gate, settings):
+    call = _call("journal-large")
+    first = gate.decide(call)
+    gate.approve(first.request_id, "human:alice", "one-time approval")
+    allowed = gate.decide(call)
+    assert (allowed.decision, allowed.reason) == ("allow", "APPROVED_BY_HUMAN")
+
+    # Simulate bug, manual fix-up, or tampering that resets status back to APPROVED.
+    cx = dbmod.connect(settings.db_path)
+    try:
+        with dbmod.tx(cx):
+            cx.execute(
+                "UPDATE toolgate_approvals SET status='APPROVED', consumed_audit_id=NULL "
+                "WHERE request_id=?",
+                (first.request_id,),
+            )
+    finally:
+        cx.close()
+
+    retry = gate.decide(call)
+    assert retry.decision == "requires_human_approval"
+    assert _audit(settings)[-1]["payload"]["approval_status"] == "mismatch"
+    assert "already consumed" in retry.detail.lower()
+
+
 def test_backfill_migrates_pre_index_db(settings):
     call = _call("journal-large")
     with ToolGate(settings, load_map(EXAMPLE_MAP)) as g:

@@ -433,6 +433,16 @@ def _verify_approval_audit(cx: sqlite3.Connection, idx_row: sqlite3.Row, key: st
     req_p = _payload(req_row)
     if req_p.get("request_id") != rid or req_p.get("fingerprint") != key:
         return f"Index row {rid} disagrees with request audit row {req_audit_id}."
+    consumed_row = cx.execute(
+        "SELECT id FROM audit_events "
+        "WHERE event_type=? AND json_extract(payload_json, '$.approval_request_id')=? LIMIT 1",
+        (EVENT_ALLOWED, rid),
+    ).fetchone()
+    if consumed_row is not None:
+        return (
+            f"Index row {rid} claims APPROVED, but audit row {consumed_row['id']} "
+            "already consumed it."
+        )
     return None
 
 
